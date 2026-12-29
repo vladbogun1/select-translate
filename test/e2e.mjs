@@ -11,7 +11,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 // Окна не показываются; посмотреть глазами: SHOW_WINDOWS=1
 // Копия: одна из проверок меняет файлы, как это делает update.bat
 const extension = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'st-ext-')), 'extension');
-fs.cpSync(path.join(root, 'extension'), extension, { recursive: true });
+fs.cpSync(path.join(root, process.env.EXTENSION || 'extension'), extension, { recursive: true });
 const shots = path.join(root, '_shots');
 const which = process.argv[2] || 'chrome';
 const only = new RegExp(process.argv[3] || '.', 'i');
@@ -57,6 +57,9 @@ try {
   const { id } = await cdp.send('Extensions.loadUnpacked', { path: extension });
   console.log(which, context.browser().version(), 'extension', id);
   page = await context.newPage();
+  const worker = context.serviceWorkers().find((w) => w.url().includes(id)) ?? await context.waitForEvent('serviceworker');
+  const consent = (value) => worker.evaluate((v) => chrome.storage.local.set({ consent: v, enabled: true }), value);
+  await consent(true); // сам вопрос проверяет «согласие»
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const card = page.locator('select-translate .card');
@@ -102,6 +105,72 @@ try {
     await page.bringToFront(); await select('#line', 0, 28); await row('en').click({ timeout: 8000 });
     assert.match(await page.inputValue('#line'), /order/i);
     assert.equal(await page.locator('select-translate').count(), 1);
+  });
+
+  await step('согласие: до него ничего не отправляется, отказ выключает', async () => {
+    const sent = [];
+    const listen = (request) => { if (/google/.test(request.url())) sent.push(`${request.url()} ← ${request.postData()}`); };
+    context.on('request', listen);
+    await consent(false);
+    await fresh(); await select('#line', 0, 28);
+    const ask = page.locator('select-translate .consent');
+    await ask.waitFor({ timeout: 5000 });
+    await page.screenshot({ path: path.join(shots, 'consent.png') });
+    assert.match(await ask.innerText(), /Google Translate/);
+    const refused = await page.evaluate(() => 1) && await worker.evaluate(async () => (await chrome.storage.local.get('consent')).consent);
+    assert.equal(refused, false);
+    assert.deepEqual(sent, []);
+    await page.getByRole('button', { name: 'Не разрешать' }).click();
+    await page.getByText('Выключено, текст никуда не отправлен').waitFor();
+    assert.equal((await worker.evaluate(() => chrome.storage.local.get('enabled'))).enabled, false);
+    await consent(false);
+    await fresh(); await select('#line', 0, 28);
+    await page.getByRole('button', { name: 'Разрешить' }).click({ timeout: 5000 });
+    await row('en').click({ timeout: 8000 });
+    assert.match(await page.inputValue('#line'), /order/i);
+    await fresh(); await select('#line', 0, 28); await row('en').waitFor({ timeout: 12000 });
+    context.off('request', listen);
+  });
+
+  await step('согласие: выключили посреди перевода — запасной адрес уже не спрашиваем', async () => {
+    const calls = await worker.evaluate(async () => {
+      const real = globalThis.fetch;
+      const seen = [];
+      globalThis.fetch = async (url, options) => {
+        if (!/translate/.test(url)) return real(url, options);
+        seen.push(url);
+        await chrome.storage.local.set({ enabled: false });
+        throw new Error('нет ответа');
+      };
+      globalThis.stRestore = () => { globalThis.fetch = real; return seen.length; };
+    }).then(async () => {
+      await fresh(); await select('#line', 0, 28);
+      await page.waitForTimeout(6000);
+      return worker.evaluate(() => globalThis.stRestore());
+    });
+    await consent(true);
+    assert.ok(calls >= 1 && calls <= 3, `запросов ${calls}`);
+  });
+
+  await step('знаки: ставятся до перевода, выключаются в окошке', async () => {
+    const plain = 'привіт клавіатура ще є в наявності але відправимо тільки завтра';
+    const marked = 'Привіт, клавіатура ще є в наявності, але відправимо тільки завтра';
+    await fresh(); await page.fill('#area', plain); await page.locator('#area').selectText();
+    await row('uk').waitFor({ timeout: 12000 });
+    assert.equal(await row('uk').locator('.text').innerText(), marked);
+    await row('en').waitFor();
+    assert.match(await row('en').innerText(), /^\S+\s+\p{Lu}.*,/su);
+    await page.screenshot({ path: path.join(shots, 'marks.png') });
+    await row('uk').click(); await page.waitForTimeout(1500);
+    assert.equal(await page.inputValue('#area'), marked);
+    await page.keyboard.press('Control+z');
+    assert.equal(await page.inputValue('#area'), plain);
+    const popup = await context.newPage();
+    await popup.goto(`chrome-extension://${id}/popup.html`);
+    await popup.click('#punctuation');
+    await popup.close();
+    await fresh(); await page.fill('#area', plain); await page.locator('#area').selectText();
+    await page.locator('select-translate .row.same[data-lang=uk]').waitFor({ timeout: 12000 });
   });
 
   await step('textarea: 3 секунды, три варианта, замена, Ctrl+Z', async () => {

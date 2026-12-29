@@ -23,6 +23,8 @@ const context = await chromium.launchPersistentContext(path.join(temp, 'profile'
 try {
   const cdp = await context.browser().newBrowserCDPSession();
   const { id } = await cdp.send('Extensions.loadUnpacked', { path: path.join(root, 'extension') });
+  const worker = context.serviceWorkers().find((w) => w.url().includes(id)) ?? await context.waitForEvent('serviceworker');
+  await worker.evaluate(() => chrome.storage.local.set({ consent: true }));
   const page = await context.newPage();
   await page.goto(`http://127.0.0.1:${server.address().port}/`);
   await page.bringToFront();

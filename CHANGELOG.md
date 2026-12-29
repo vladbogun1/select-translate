@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.3.0
+
+- A small neural network adds commas, full stops, question marks and capital letters before translating. It runs inside the browser, and the row in your own language now offers the same text with punctuation.
+- A switch for it in the popup.
+- The first time you select text, the extension asks for permission to send it to Google Translate. Nothing is sent before that.
+- [Privacy policy](PRIVACY.md).
+- A separate package without self-updating for the Opera add-ons store.
+- The download grew to about 31 MB because of the network.
+
 ## 1.2.0
 
 - `update.bat` downloads the latest release and replaces the files; the extension restarts itself.

@@ -6,6 +6,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node test/all.mjs chrome",
+    "test:punctuation": "node test/punctuation.mjs",
     "test:updater": "npm run build && node test/updater.mjs",
     "test:opera": "node test/all.mjs opera"
   },

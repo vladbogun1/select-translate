@@ -24,6 +24,7 @@ A browser extension for people who reply in more than one language. Write in the
 ## What it does
 
 - **Shows the result before you choose.** Each option is the finished translation, not a language name.
+- **Adds punctuation.** A small neural network inside the extension puts in missing commas, full stops, question marks and capitals, for Ukrainian, Russian and English. The row in your own language offers just that, and translations start from the cleaned-up text. There is a switch to turn it off.
 - **Replaces in place.** Only the selected part changes, and <kbd>Ctrl</kbd>+<kbd>Z</kbd> brings the original back.
 - **Works in real editors.** Plain inputs, text areas and rich editors built on Lexical, ProseMirror, Slate or Quill.
 - **Keeps line breaks, lists and emoji.**
@@ -50,7 +51,8 @@ On macOS and Linux, replace the `extension` folder with the one from the new rel
 
 ## Privacy
 
-- Text you keep selected in an editable field for three seconds is **sent to Google Translate**. Nothing else on the page is.
+- Text you keep selected in an editable field for three seconds is **sent to Google Translate**, after you allow it once. Nothing else on the page is. Details: [privacy policy](PRIVACY.md).
+- Punctuation is added on your computer, by a model that ships with the extension.
 - Password fields are skipped, including passwords revealed with the "eye" button.
 - Once every six hours, and when you open the popup, the extension asks GitHub for the latest version number.
 - No accounts, no analytics, no server of its own.
@@ -58,6 +60,8 @@ On macOS and Linux, replace the `extension` folder with the one from the new rel
 ## Limits
 
 - Translation goes through Google's free, unofficial endpoints. They need no key, but they can be rate-limited or change without notice.
+- Punctuation is a suggestion: the network makes mistakes, most often by leaving out a question mark. It doesn't fix spelling.
+- The download is about 31 MB, nearly all of it the network and the runtime for it.
 - Google Docs draws its own text, so the extension can't work there.
 - Bold text and links inside the replaced fragment may be lost.
 - Up to 5,000 characters at a time.
@@ -71,26 +75,30 @@ On macOS and Linux, replace the `extension` folder with the one from the new rel
 | [`picker.js`](extension/picker.js) | The card, in its own shadow DOM and the browser's top layer |
 | [`morph.js`](extension/morph.js) | The word-by-word animation |
 | [`background.js`](extension/background.js) | Translation requests and connecting open tabs |
+| [`punctuate.js`](extension/punctuate.js) | Loads the network on first use, falls back to the original text if it fails |
+| [`punctuation.js`](extension/punctuation.js) | Tokenizer and the rules for applying the network's guesses |
 | [`update.js`](extension/update.js) | Restart after an update, check for new releases |
 
-Three details that took some work:
+Four details that took some work:
 
 - **Rich editors keep their own copy of the text.** Changing the page directly left Slate unable to accept typing, so the translation is handed over as a paste event, which these editors process themselves.
+- **One network instead of a service.** The original model knows 47 languages. Cutting its vocabulary down to Cyrillic and basic Latin took it from 59 to 38 MB without touching its layers ([`scripts/model.py`](scripts/model.py)). It only suggests: words and marks you typed stay, and unsure guesses are dropped.
 - **The animation never touches your text.** The real replacement happens at once. The animated words are drawn on top, over text hidden with the CSS Custom Highlight API.
 - **A double-click can't hit the site.** The card closes on the first click, so the second one is swallowed before it reaches a Send button underneath.
 
 ## Development
 
-No build step and no runtime dependencies: load the `extension` folder and edit.
+No build step: load the `extension` folder and edit.
 
 ```bash
 npm install
 npm test        # end-to-end tests in real Chrome with a temporary profile
-npm run build   # dist/select-translate.zip
+npm run test:punctuation
+npm run build   # dist/select-translate.zip and dist/select-translate-opera.zip (store package, no self-updating)
 ```
 
 The tests need Chrome and internet access: they also run against the live demo pages of Lexical, ProseMirror, Slate and Quill. Pushing a `v*` tag publishes a release.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The bundled network and its runtime have their own licenses, see [THIRD_PARTY.md](extension/THIRD_PARTY.md).

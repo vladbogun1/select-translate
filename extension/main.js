@@ -7,8 +7,10 @@
   const NOTE_MS = 3500;
   const MAX_LENGTH = 5000;
   const AFTER_PICK_MS = 500;
+  const POLICY_URL = 'https://github.com/vladbogun1/select-translate/blob/main/PRIVACY.md';
 
   let enabled = true;
+  let consent = false;    // разрешил ли человек отправлять выделенный текст в Google Translate
   let snap = null;        // текущее выделение, за которым следим
   let muted = false;      // это выделение не показывать: закрыли Esc или оно появилось само от Tab
   let timer = 0;
@@ -55,6 +57,7 @@
       STPicker.note(snap.el, `Слишком длинный кусок: больше ${MAX_LENGTH} символов. Выдели поменьше.`, anchor());
       return;
     }
+    if (!consent) return STPicker.askConsent(snap.el, anchor());
     const rows = STPicker.open(snap.el);
     STPicker.place(anchor());
     for (const { code } of STPicker.LANGS) load(code, rows[code], snap);
@@ -84,7 +87,27 @@
     STPicker.place(anchor());
   }
 
+  const ACTIONS = {
+    allow() {
+      pickedAt = performance.now();
+      consent = true;
+      chrome.storage.local.set({ consent: true }).then(show);
+    },
+    deny() {
+      pickedAt = performance.now();
+      const { el } = snap;
+      const where = anchor();
+      enabled = false;
+      chrome.storage.local.set({ enabled: false });
+      reset();
+      STPicker.note(el, 'Выключено, текст никуда не отправлен. Включить можно на иконке расширения.', where);
+      timer = setTimeout(STPicker.close, NOTE_MS);
+    },
+    policy: () => open(POLICY_URL, '_blank', 'noopener'),
+  };
+
   async function pick(code) {
+    if (ACTIONS[code]) return ACTIONS[code]();
     const result = results[code];
     if (result?.retry) return result.retry();
     if (!result?.text) return;
@@ -187,16 +210,18 @@
   // document.open()/write() (так заполняют свои фреймы старые редакторы) стирает все обработчики
   new MutationObserver(listen).observe(document, { childList: true });
 
-  chrome.storage.local.get('enabled').then(({ enabled: saved = true }) => {
+  chrome.storage.local.get(['enabled', 'consent']).then(({ enabled: saved = true, consent: allowed = false }) => {
     enabled = saved;
+    consent = allowed;
     watch(); // во вкладке, открытой до установки, текст мог быть уже выделен
   });
   chrome.runtime.onMessage.addListener((message, _sender, reply) => {
     if (message?.type === 'ping') reply('pong');
   });
   chrome.storage.onChanged.addListener((changes) => {
+    if (changes.consent) consent = Boolean(changes.consent.newValue);
     if (!changes.enabled) return;
     enabled = changes.enabled.newValue ?? true;
-    if (!enabled) reset();
+    if (!enabled && snap) reset();
   });
 })();

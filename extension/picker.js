@@ -42,10 +42,17 @@ const STPicker = (() => {
     .row.loading:nth-child(2) .text { width: 80%; }
     .row.loading:nth-child(3) .text { width: 90%; }
     .note { padding: 8px 10px; }
+    .consent p { margin: 0; padding: 8px 10px 4px; }
+    .consent button { display: block; width: 100%; min-height: 36px; padding: 8px 10px; border: 0; border-radius: 8px; background: none; color: var(--accent); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+    .consent button:hover { background: var(--hover); }
+    .consent button + button { color: var(--muted); font-weight: 400; }
     @keyframes in { from { opacity: 0; transform: translateY(-4px) scale(.97); } }
     @keyframes pulse { to { opacity: .45; } }
     @media (prefers-reduced-motion: reduce) { .card, .row.loading .text { animation: none; } }
   `;
+
+  const CONSENT = 'Чтобы показать перевод, расширение отправит выделенный текст в Google Translate. '
+    + 'Так будет каждый раз, когда текст в поле ввода выделен 3 секунды. Пароли не отправляются.';
 
   let host;
   let layer;
@@ -125,6 +132,29 @@ const STPicker = (() => {
     return rows;
   }
 
+  /** Один раз спрашивает разрешение отправлять текст. Кнопки приходят в hit() как allow, deny и policy. */
+  function askConsent(near, anchor) {
+    close();
+    mount(near);
+    card = document.createElement('div');
+    card.className = 'card consent';
+    card.setAttribute('role', 'dialog');
+    card.setAttribute('aria-label', 'Разрешение на перевод');
+    const text = document.createElement('p');
+    text.textContent = CONSENT;
+    card.append(text);
+    for (const [action, label] of [['allow', 'Разрешить и перевести'], ['deny', 'Не разрешать и выключить'], ['policy', 'Политика приватности']]) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.tabIndex = -1;
+      button.dataset.lang = action;
+      button.textContent = label;
+      card.append(button);
+    }
+    layer.append(card);
+    place(anchor);
+  }
+
   function note(near, text, anchor) {
     close();
     mount(near);
@@ -150,5 +180,5 @@ const STPicker = (() => {
     return path.find((node) => node.dataset?.lang)?.dataset.lang ?? '';
   }
 
-  return { LANGS, open, note, close, place, mount, hit, isOpen: () => Boolean(card) };
+  return { LANGS, open, askConsent, note, close, place, mount, hit, isOpen: () => Boolean(card) };
 })();

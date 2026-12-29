@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const browser = process.argv[2] || 'chrome';
-const groups = ['textarea|input|^contenteditable', 'модальное|несколько строк|Esc|мышью', 'пароль|выключатель|^Lexical', '^(ProseMirror|Slate|Quill)', 'строчка (Lexical|Prose)', 'строчка (Slate|Quill)|под карточкой', 'защита:', 'разное:', 'вложенное:', '^обновление'];
+const groups = ['textarea|input|^contenteditable', 'модальное|несколько строк|Esc|мышью', 'пароль|выключатель|^Lexical', '^(ProseMirror|Slate|Quill)', 'строчка (Lexical|Prose)', 'строчка (Slate|Quill)|под карточкой', 'защита:', 'разное:', 'вложенное:', '^обновление', '^(знаки|согласие)'];
 const script = fileURLToPath(new URL('./e2e.mjs', import.meta.url));
 let failed = false;
 

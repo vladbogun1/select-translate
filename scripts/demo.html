@@ -10,6 +10,12 @@
   textarea { flex: 1; height: 84px; resize: none; padding: 14px 16px; border: 1px solid #45425a; border-radius: 14px; outline: 0; background: #1d1b28; color: inherit; font: inherit; }
   textarea:focus { border-color: #8b6cff; }
   button { height: 48px; padding: 0 22px; border: 0; border-radius: 12px; background: #5b3fd6; color: #fff; font: 600 16px system-ui, sans-serif; }
+  @media (prefers-color-scheme: light) {
+    body { background: #fff; color: #1d1b28; }
+    .message { background: #eeedf4; }
+    .time { color: #6a6a76; }
+    textarea { background: #fff; border-color: #b9b9c4; }
+  }
 </style>
 <main><div class="message">Hi! Is the keyboard still available? Can you ship it to Berlin?</div><div class="time">Anna, 14:02</div></main>
 <footer><textarea id="reply" spellcheck="false"></textarea><button>Send</button></footer>

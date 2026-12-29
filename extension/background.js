@@ -1,4 +1,5 @@
-import { checkRelease, reloadIfFilesChanged } from './update.js';
+import { punctuate } from './punctuate.js';
+import './update/background.js';
 
 // Перевод через бесплатные эндпоинты Google Translate (без ключа, неофициальные).
 // Другой переводчик добавляется ещё одной функцией в PROVIDERS.
@@ -30,10 +31,18 @@ const PROVIDERS = [
   },
 ];
 
-async function translate(text, to) {
+/** Без согласия текст с компьютера не уходит. */
+async function checkAllowed() {
+  const { enabled = true, consent } = await chrome.storage.local.get(['enabled', 'consent']);
+  if (!enabled || !consent) throw new Error('not allowed');
+}
+
+async function translate(source, to) {
   if (!LANGS.has(to)) throw new Error('unknown language');
+  const text = await punctuate(source); // со знаками и перевод точнее, и строка на языке автора становится полезной
   let lastError;
   for (const provider of PROVIDERS) {
+    await checkAllowed(); // перед каждой отправкой: расширение могли выключить, пока ждали ответа
     try {
       const result = await provider(text, to);
       if (typeof result !== 'string' || !result) throw new Error('empty answer');
@@ -47,10 +56,6 @@ async function translate(text, to) {
 }
 
 chrome.runtime.onMessage.addListener((message, _sender, reply) => {
-  if (message?.type === 'check-updates') {
-    reloadIfFilesChanged();
-    checkRelease();
-  }
   if (message?.type !== 'translate') return false;
   translate(message.text, message.to).then(
     (text) => reply({ ok: true, text }),
@@ -88,11 +93,7 @@ async function connectOpenTabs() {
 
 chrome.storage.onChanged.addListener(showBadge);
 chrome.runtime.onStartup.addListener(showBadge);
-chrome.runtime.onInstalled.addListener(async () => {
-  await chrome.storage.local.remove('newVersion');
-  chrome.alarms.create('files', { periodInMinutes: 1 });
-  chrome.alarms.create('release', { delayInMinutes: 1, periodInMinutes: 360 });
+chrome.runtime.onInstalled.addListener(() => {
   showBadge();
   connectOpenTabs();
 });
-chrome.alarms.onAlarm.addListener(({ name }) => (name === 'files' ? reloadIfFilesChanged() : checkRelease()));

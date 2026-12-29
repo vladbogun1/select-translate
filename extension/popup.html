@@ -11,14 +11,17 @@
   input:checked { background: var(--on); }
   input:checked::after { transform: translateX(16px); }
   input:focus-visible { outline: 2px solid var(--on); outline-offset: 2px; }
-  #update { color: var(--on); font-weight: 600; }
+  .extra { font-weight: 400; }
+  .extra:has(:disabled) { opacity: .5; cursor: default; }
+  .update { color: var(--on); font-weight: 600; }
   .version { font-size: 12px; }
   a { color: inherit; }
   p { margin: 8px 0 0; color: var(--muted); }
 </style>
 <label>Перевод выделенного <input id="enabled" type="checkbox" role="switch"></label>
+<label class="extra">Запятые и точки <input id="punctuation" type="checkbox" role="switch"></label>
 <p id="status" role="status"></p>
-<p id="update" hidden></p>
-<p class="version"><a id="version" target="_blank" href="https://github.com/vladbogun1/select-translate"></a></p>
+<p class="version"><a id="version" target="_blank" href="https://github.com/vladbogun1/select-translate"></a> · <a target="_blank" href="https://github.com/vladbogun1/select-translate/blob/main/PRIVACY.md">Приватность</a></p>
 <script src="popup.js"></script>
+<script src="update/popup.js"></script>
 </html>
