@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><title>Проверка перевода</title>
+<style>
+  body { font: 16px/1.5 system-ui; max-width: 720px; margin: 32px auto; padding: 0 16px; }
+  textarea, input, .rich { box-sizing: border-box; width: 100%; margin: 6px 0 24px; padding: 12px; font: 18px/1.5 Georgia, serif; border: 1px solid #aaa; border-radius: 8px; color: #222; background: #fff; }
+  textarea { height: 150px; } .rich { min-height: 90px; }
+</style>
+<label>textarea<textarea id="area">Привет! Начало остаётся. Сегодня отличная погода, и мы идём гулять в парк. Конец тоже остаётся.</textarea></label>
+<label>input<input id="line" value="Добрый вечер, где мой заказ?"></label>
+<div>contenteditable<div id="rich" class="rich" contenteditable><p>Это <b>жирный текст</b> в редакторе, его тоже надо перевести.</p></div></div>
+<label>readonly<input id="ro" readonly value="Не трогай меня"></label>
+<label>пароль<input id="pw" type="password" value="секретный пароль"></label>
+<p id="plain">Обычный текст страницы, не поле.</p>
+<button id="open" onclick="dlg.showModal()">Окно</button>
+<dialog id="dlg"><textarea id="modal">Текст внутри модального окна</textarea></dialog>
+<script>
+  window.log = [];
+  area.addEventListener('input', (e) => log.push(e.inputType));
+  document.addEventListener('mousedown', (e) => log.push('down:' + e.target.tagName));
+</script>
+</html>

@@ -1,0 +1,7 @@
+node_modules/
+dist/
+_shots/
+_logs/
+_tmp/
+.env
+docs/icon-source.png

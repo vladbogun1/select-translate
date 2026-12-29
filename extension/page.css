@@ -1,0 +1,5 @@
+/* Прячет только что вставленный текст, пока поверх него играет анимация (morph.js). */
+::highlight(st-hidden) {
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
