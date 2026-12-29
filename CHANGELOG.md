@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.1
+
+- Shorter `short_name`, so the Opera add-ons store accepts the package.
+
 ## 1.3.0
 
 - A small neural network adds commas, full stops, question marks and capital letters before translating. It runs inside the browser, and the row in your own language now offers the same text with punctuation.

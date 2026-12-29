@@ -50,6 +50,10 @@ function buildStore() {
   }
   const file = path.join(stage, 'manifest.json');
   const manifest = JSON.parse(fs.readFileSync(file, 'utf8'));
+  // Магазин не принимает манифест с более длинными полями
+  for (const [field, limit] of [['short_name', 12], ['name', 45], ['description', 132]]) {
+    if (manifest[field].length > limit) throw new Error(`${field} длиннее ${limit} символов`);
+  }
   manifest.permissions = manifest.permissions.filter((name) => name !== 'alarms');
   fs.writeFileSync(file, JSON.stringify(manifest, null, 2));
   pack(stage, fs.readdirSync(stage), 'select-translate-opera.zip');
